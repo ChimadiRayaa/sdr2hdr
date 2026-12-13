@@ -46,7 +46,7 @@ build_x265() {
   cmake --install "$W/src/build-x265"
 }
 # coba dengan assembly NEON (jauh lebih cepat); kalau gagal, ulangi tanpa assembly
-build_x265 ON || { echo "x265 + asm gagal, ulangi tanpa asm"; build_x265 OFF; }
+build_x265 OFF
 fix_pc
 
 echo "=== ffmpeg ==="
