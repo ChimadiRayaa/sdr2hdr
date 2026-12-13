@@ -1,0 +1,53 @@
+name: build-apk
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache hasil build ffmpeg
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: build/out
+          key: ffmpeg-android-arm64-${{ hashFiles('scripts/build_ffmpeg.sh') }}
+      - name: Build ffmpeg (zscale + x265) untuk Android arm64
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config cmake ninja-build nasm git
+          bash scripts/build_ffmpeg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-arm64
+          path: build/out
+
+  apk:
+    needs: ffmpeg
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-arm64
+          path: app/src/main/jniLibs/arm64-v8a
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - run: gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdr2hdr-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
